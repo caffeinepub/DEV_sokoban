@@ -1,0 +1,39 @@
+type Pos = 
+ record {
+   x: nat;
+   y: nat;
+ };
+type MoveResult = 
+ variant {
+   invalid;
+   ok: GameState;
+ };
+type LevelData = 
+ record {
+   goalPositions: vec Pos;
+   height: nat;
+   initialBoxPositions: vec Pos;
+   initialPlayerPos: Pos;
+   walls: vec Pos;
+   width: nat;
+ };
+type GameState = 
+ record {
+   boxPositions: vec Pos;
+   isWon: bool;
+   moveCount: nat;
+   playerPos: Pos;
+ };
+type Direction = 
+ variant {
+   down;
+   left;
+   right;
+   up;
+ };
+service : {
+  getLevel: () -> (LevelData) query;
+  getState: () -> (GameState) query;
+  move: (dir: Direction) -> (MoveResult);
+  reset: () -> (GameState);
+}

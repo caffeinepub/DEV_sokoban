@@ -1,0 +1,159 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --font-display: "General Sans", sans-serif;
+    --font-body: "General Sans", sans-serif;
+    --font-mono: "JetBrains Mono", monospace;
+    --radius: 0.25rem;
+
+    --background: 0.15 0 0;
+    --foreground: 0.92 0 0;
+    --card: 0.2 0 0;
+    --card-foreground: 0.92 0 0;
+    --popover: 0.25 0 0;
+    --popover-foreground: 0.92 0 0;
+
+    --primary: 0.65 0.08 43;
+    --primary-foreground: 0.98 0 0;
+
+    --secondary: 0.45 0.05 0;
+    --secondary-foreground: 0.9 0 0;
+    --muted: 0.35 0.03 0;
+    --muted-foreground: 0.65 0 0;
+
+    --accent: 0.72 0.19 43;
+    --accent-foreground: 0.15 0 0;
+
+    --destructive: 0.58 0.22 25;
+    --destructive-foreground: 0.98 0 0;
+
+    --border: 0.28 0 0;
+    --input: 0.22 0 0;
+    --ring: 0.72 0.19 43;
+
+    --chart-1: 0.72 0.19 43;
+    --chart-2: 0.65 0.08 43;
+    --chart-3: 0.58 0.22 25;
+    --chart-4: 0.5 0.06 140;
+    --chart-5: 0.45 0.05 0;
+
+    --sidebar: 0.18 0 0;
+    --sidebar-foreground: 0.92 0 0;
+    --sidebar-primary: 0.72 0.19 43;
+    --sidebar-primary-foreground: 0.15 0 0;
+    --sidebar-accent: 0.35 0.03 0;
+    --sidebar-accent-foreground: 0.9 0 0;
+    --sidebar-border: 0.28 0 0;
+    --sidebar-ring: 0.72 0.19 43;
+
+    --game-wall: 0.25 0.02 0;
+    --game-floor: 0.55 0.04 40;
+    --game-box: 0.35 0.06 30;
+    --game-goal: 0.72 0.19 43;
+    --game-player: 0.58 0.22 25;
+  }
+
+  .dark {
+    --background: 0.15 0 0;
+    --foreground: 0.92 0 0;
+    --card: 0.2 0 0;
+    --card-foreground: 0.92 0 0;
+    --popover: 0.25 0 0;
+    --popover-foreground: 0.92 0 0;
+
+    --primary: 0.72 0.19 43;
+    --primary-foreground: 0.15 0 0;
+
+    --secondary: 0.35 0.03 0;
+    --secondary-foreground: 0.9 0 0;
+    --muted: 0.28 0.02 0;
+    --muted-foreground: 0.65 0 0;
+
+    --accent: 0.72 0.19 43;
+    --accent-foreground: 0.15 0 0;
+
+    --destructive: 0.65 0.19 22;
+    --destructive-foreground: 0.15 0 0;
+
+    --border: 0.28 0 0;
+    --input: 0.22 0 0;
+    --ring: 0.72 0.19 43;
+
+    --chart-1: 0.72 0.19 43;
+    --chart-2: 0.65 0.08 43;
+    --chart-3: 0.58 0.22 25;
+    --chart-4: 0.5 0.06 140;
+    --chart-5: 0.45 0.05 0;
+
+    --sidebar: 0.18 0 0;
+    --sidebar-foreground: 0.92 0 0;
+    --sidebar-primary: 0.72 0.19 43;
+    --sidebar-primary-foreground: 0.15 0 0;
+    --sidebar-accent: 0.35 0.03 0;
+    --sidebar-accent-foreground: 0.9 0 0;
+    --sidebar-border: 0.28 0 0;
+    --sidebar-ring: 0.72 0.19 43;
+
+    --game-wall: 0.25 0.02 0;
+    --game-floor: 0.55 0.04 40;
+    --game-box: 0.35 0.06 30;
+    --game-goal: 0.72 0.19 43;
+    --game-player: 0.58 0.22 25;
+  }
+
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground font-body antialiased;
+  }
+}
+
+@font-face {
+  font-family: "General Sans";
+  src: url("/assets/fonts/GeneralSans.woff2") format("woff2");
+  font-weight: 400;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/assets/fonts/JetBrainsMono.woff2") format("woff2");
+  font-weight: 400;
+}
+
+@layer utilities {
+  .transition-smooth {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .game-cell {
+    @apply inline-flex items-center justify-center select-none;
+  }
+
+  .game-wall {
+    @apply bg-[oklch(var(--game-wall))];
+  }
+
+  .game-floor {
+    @apply bg-[oklch(var(--game-floor))];
+  }
+
+  .game-box {
+    @apply bg-[oklch(var(--game-box))];
+  }
+
+  .game-goal {
+    @apply bg-[oklch(var(--game-goal))];
+  }
+
+  .game-player {
+    @apply bg-[oklch(var(--game-player))];
+  }
+
+  .game-box-on-goal {
+    @apply bg-[oklch(var(--game-goal))];
+  }
+}

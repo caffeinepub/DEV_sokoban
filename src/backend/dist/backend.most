@@ -1,0 +1,20 @@
+// Version: 1.0.0
+type Nat__490723111 = Nat__920180692;
+type Nat__920180692 = Nat;
+type Pos__1018959739 = {x : Nat; y : Nat};
+actor {
+  stable GOALS : [Pos__1018959739];
+  stable INITIAL_BOXES : [Pos__1018959739];
+  stable INITIAL_PLAYER : {x : Nat; y : Nat};
+  stable LEVEL_HEIGHT : Nat;
+  stable LEVEL_WIDTH : Nat;
+  stable WALLS : [Pos__1018959739];
+  stable var boxPositions :
+    {
+      var blockIndex : Nat__490723111;
+      var blocks : [var [var ?Pos__1018959739]];
+      var elementIndex : Nat__490723111
+    };
+  stable var moveCount : Nat;
+  stable var playerPos : {x : Nat; y : Nat}
+};
