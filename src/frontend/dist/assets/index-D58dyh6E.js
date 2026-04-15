@@ -27598,18 +27598,16 @@ function createActor(canisterId, _uploadFile, _downloadFile, options = {}) {
   return new Backend(actor, _uploadFile, _downloadFile, options.processError);
 }
 const CELL_SIZE = 48;
-function getCellType(x2, y2, level, state) {
-  const isWall = level.walls.some(
-    (w2) => Number(w2.x) === x2 && Number(w2.y) === y2
-  );
-  if (isWall) return "wall";
-  const isGoal = level.goalPositions.some(
-    (g2) => Number(g2.x) === x2 && Number(g2.y) === y2
-  );
-  const isBox = state.boxPositions.some(
-    (b2) => Number(b2.x) === x2 && Number(b2.y) === y2
-  );
-  const isPlayer = Number(state.playerPos.x) === x2 && Number(state.playerPos.y) === y2;
+const GOAL_DOT_SIZE = CELL_SIZE * 0.35;
+const PLAYER_SIZE = CELL_SIZE * 0.6;
+const BOX_FONT_SIZE = CELL_SIZE * 0.45;
+const CELL_DIMS = { width: CELL_SIZE, height: CELL_SIZE };
+function getCellType(x2, y2, wallSet, goalSet, boxSet, playerX, playerY) {
+  const key = `${x2},${y2}`;
+  if (wallSet.has(key)) return "wall";
+  const isGoal = goalSet.has(key);
+  const isBox = boxSet.has(key);
+  const isPlayer = playerX === x2 && playerY === y2;
   if (isPlayer && isGoal) return "player-on-goal";
   if (isPlayer) return "player";
   if (isBox && isGoal) return "box-on-goal";
@@ -27626,78 +27624,73 @@ const CELL_STYLES = {
   box: "game-cell game-box",
   "box-on-goal": "game-cell game-box-on-goal"
 };
-function GameCell({ type }) {
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs(
-    "div",
-    {
-      className: CELL_STYLES[type],
-      style: { width: CELL_SIZE, height: CELL_SIZE },
-      children: [
-        (type === "goal" || type === "player-on-goal") && /* @__PURE__ */ jsxRuntimeExports.jsx(
-          "div",
-          {
-            className: "absolute inset-0 flex items-center justify-center",
-            "aria-hidden": "true",
-            children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-              "div",
-              {
-                className: "rounded-full",
-                style: {
-                  width: CELL_SIZE * 0.35,
-                  height: CELL_SIZE * 0.35,
-                  background: "oklch(var(--game-goal))",
-                  opacity: type === "player-on-goal" ? 0.6 : 1
-                }
-              }
-            )
-          }
-        ),
-        type === "player" && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "absolute inset-0 flex items-center justify-center z-10", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+const GameCell = reactExports.memo(function GameCell2({
+  type
+}) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: CELL_STYLES[type], style: CELL_DIMS, children: [
+    (type === "goal" || type === "player-on-goal") && /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "div",
+      {
+        className: "absolute inset-0 flex items-center justify-center",
+        "aria-hidden": "true",
+        children: /* @__PURE__ */ jsxRuntimeExports.jsx(
           "div",
           {
             className: "rounded-full",
             style: {
-              width: CELL_SIZE * 0.6,
-              height: CELL_SIZE * 0.6,
-              background: "oklch(var(--game-player))",
-              boxShadow: "0 0 10px oklch(var(--game-player) / 0.6)"
+              width: GOAL_DOT_SIZE,
+              height: GOAL_DOT_SIZE,
+              background: "oklch(var(--game-goal))",
+              opacity: type === "player-on-goal" ? 0.6 : 1
             }
-          }
-        ) }),
-        type === "player-on-goal" && /* @__PURE__ */ jsxRuntimeExports.jsx(
-          "div",
-          {
-            className: "rounded-full z-10 absolute",
-            style: {
-              width: CELL_SIZE * 0.6,
-              height: CELL_SIZE * 0.6,
-              background: "oklch(var(--game-player))",
-              boxShadow: "0 0 10px oklch(var(--game-player) / 0.6)"
-            }
-          }
-        ),
-        type === "box" && /* @__PURE__ */ jsxRuntimeExports.jsx(
-          "div",
-          {
-            className: "flex items-center justify-center w-full h-full",
-            style: { fontSize: CELL_SIZE * 0.45 },
-            "aria-hidden": "true",
-            children: "📦"
-          }
-        ),
-        type === "box-on-goal" && /* @__PURE__ */ jsxRuntimeExports.jsx(
-          "div",
-          {
-            className: "flex items-center justify-center w-full h-full",
-            style: { fontSize: CELL_SIZE * 0.45 },
-            "aria-hidden": "true",
-            children: "✅"
           }
         )
-      ]
-    }
-  );
-}
+      }
+    ),
+    type === "player" && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "absolute inset-0 flex items-center justify-center z-10", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "div",
+      {
+        className: "rounded-full",
+        style: {
+          width: PLAYER_SIZE,
+          height: PLAYER_SIZE,
+          background: "oklch(var(--game-player))",
+          boxShadow: "0 0 10px oklch(var(--game-player) / 0.6)"
+        }
+      }
+    ) }),
+    type === "player-on-goal" && /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "div",
+      {
+        className: "rounded-full z-10 absolute",
+        style: {
+          width: PLAYER_SIZE,
+          height: PLAYER_SIZE,
+          background: "oklch(var(--game-player))",
+          boxShadow: "0 0 10px oklch(var(--game-player) / 0.6)"
+        }
+      }
+    ),
+    type === "box" && /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "div",
+      {
+        className: "flex items-center justify-center w-full h-full",
+        style: { fontSize: BOX_FONT_SIZE },
+        "aria-hidden": "true",
+        children: "📦"
+      }
+    ),
+    type === "box-on-goal" && /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "div",
+      {
+        className: "flex items-center justify-center w-full h-full",
+        style: { fontSize: BOX_FONT_SIZE },
+        "aria-hidden": "true",
+        children: "✅"
+      }
+    )
+  ] });
+});
 function WinOverlay({
   moves,
   onRestart
@@ -27762,7 +27755,8 @@ function App() {
       if (!actor) return null;
       return actor.getState();
     },
-    enabled: !!actor && !actorFetching
+    enabled: !!actor && !actorFetching,
+    staleTime: 1e3
   });
   const moveMutation = useMutation({
     mutationFn: async (dir) => {
@@ -27831,12 +27825,59 @@ function App() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [handleMove]);
+  const wallSet = reactExports.useMemo(
+    () => new Set((level == null ? void 0 : level.walls.map((w2) => `${Number(w2.x)},${Number(w2.y)}`)) ?? []),
+    [level == null ? void 0 : level.walls]
+  );
+  const goalSet = reactExports.useMemo(
+    () => new Set(
+      (level == null ? void 0 : level.goalPositions.map((g2) => `${Number(g2.x)},${Number(g2.y)}`)) ?? []
+    ),
+    [level == null ? void 0 : level.goalPositions]
+  );
+  const boxSet = reactExports.useMemo(
+    () => new Set(
+      (state == null ? void 0 : state.boxPositions.map((b2) => `${Number(b2.x)},${Number(b2.y)}`)) ?? []
+    ),
+    [state == null ? void 0 : state.boxPositions]
+  );
+  const playerX = state ? Number(state.playerPos.x) : -1;
+  const playerY = state ? Number(state.playerPos.y) : -1;
   const isLoading = actorFetching || levelLoading || stateLoading;
   const gridWidth = level ? Number(level.width) : 0;
   const gridHeight = level ? Number(level.height) : 0;
   const moveCount = (state == null ? void 0 : state.moveCount) ?? BigInt(0);
   const moveStr = moveCount.toString().padStart(4, "0");
   const boardPx = gridWidth * CELL_SIZE;
+  const gridCells = reactExports.useMemo(() => {
+    if (!level || !state) return [];
+    const cells = [];
+    for (let rowY = 0; rowY < gridHeight; rowY++) {
+      for (let colX = 0; colX < gridWidth; colX++) {
+        const cellType = getCellType(
+          colX,
+          rowY,
+          wallSet,
+          goalSet,
+          boxSet,
+          playerX,
+          playerY
+        );
+        cells.push(/* @__PURE__ */ jsxRuntimeExports.jsx(GameCell, { type: cellType }, `cell-r${rowY}-c${colX}`));
+      }
+    }
+    return cells;
+  }, [
+    level,
+    state,
+    gridWidth,
+    gridHeight,
+    wallSet,
+    goalSet,
+    boxSet,
+    playerX,
+    playerY
+  ]);
   return /* @__PURE__ */ jsxRuntimeExports.jsx(
     "div",
     {
@@ -27933,24 +27974,7 @@ function App() {
                     gridTemplateRows: `repeat(${gridHeight}, ${CELL_SIZE}px)`
                   },
                   "aria-label": "Sokoban puzzle board",
-                  children: (() => {
-                    const cells = [];
-                    for (let rowY = 0; rowY < gridHeight; rowY++) {
-                      for (let colX = 0; colX < gridWidth; colX++) {
-                        const cellType = getCellType(colX, rowY, level, state);
-                        cells.push(
-                          /* @__PURE__ */ jsxRuntimeExports.jsx(
-                            GameCell,
-                            {
-                              type: cellType
-                            },
-                            `cell-r${rowY}-c${colX}`
-                          )
-                        );
-                      }
-                    }
-                    return cells;
-                  })()
+                  children: gridCells
                 }
               ),
               (state == null ? void 0 : state.isWon) && /* @__PURE__ */ jsxRuntimeExports.jsx(WinOverlay, { moves: moveCount, onRestart: handleReset })

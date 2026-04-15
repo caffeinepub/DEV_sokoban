@@ -1,17 +1,26 @@
 import { useActor } from "@caffeineai/core-infrastructure";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import type React from "react";
 import { Direction, createActor } from "./backend";
 import type { GameState, LevelData } from "./backend";
 
 const CELL_SIZE = 48;
 
+// Stable style constants — defined once outside component
+const GOAL_DOT_SIZE = CELL_SIZE * 0.35;
+const PLAYER_SIZE = CELL_SIZE * 0.6;
+const BOX_FONT_SIZE = CELL_SIZE * 0.45;
+const CELL_DIMS = { width: CELL_SIZE, height: CELL_SIZE } as const;
+
 function getCellType(
   x: number,
   y: number,
-  level: LevelData,
-  state: GameState,
+  wallSet: Set<string>,
+  goalSet: Set<string>,
+  boxSet: Set<string>,
+  playerX: number,
+  playerY: number,
 ):
   | "wall"
   | "floor"
@@ -20,19 +29,12 @@ function getCellType(
   | "goal"
   | "player-on-goal"
   | "box-on-goal" {
-  const isWall = level.walls.some(
-    (w) => Number(w.x) === x && Number(w.y) === y,
-  );
-  if (isWall) return "wall";
+  const key = `${x},${y}`;
+  if (wallSet.has(key)) return "wall";
 
-  const isGoal = level.goalPositions.some(
-    (g) => Number(g.x) === x && Number(g.y) === y,
-  );
-  const isBox = state.boxPositions.some(
-    (b) => Number(b.x) === x && Number(b.y) === y,
-  );
-  const isPlayer =
-    Number(state.playerPos.x) === x && Number(state.playerPos.y) === y;
+  const isGoal = goalSet.has(key);
+  const isBox = boxSet.has(key);
+  const isPlayer = playerX === x && playerY === y;
 
   if (isPlayer && isGoal) return "player-on-goal";
   if (isPlayer) return "player";
@@ -52,12 +54,11 @@ const CELL_STYLES: Record<string, string> = {
   "box-on-goal": "game-cell game-box-on-goal",
 };
 
-function GameCell({ type }: { type: ReturnType<typeof getCellType> }) {
+const GameCell = memo(function GameCell({
+  type,
+}: { type: ReturnType<typeof getCellType> }) {
   return (
-    <div
-      className={CELL_STYLES[type]}
-      style={{ width: CELL_SIZE, height: CELL_SIZE }}
-    >
+    <div className={CELL_STYLES[type]} style={CELL_DIMS}>
       {(type === "goal" || type === "player-on-goal") && (
         <div
           className="absolute inset-0 flex items-center justify-center"
@@ -66,8 +67,8 @@ function GameCell({ type }: { type: ReturnType<typeof getCellType> }) {
           <div
             className="rounded-full"
             style={{
-              width: CELL_SIZE * 0.35,
-              height: CELL_SIZE * 0.35,
+              width: GOAL_DOT_SIZE,
+              height: GOAL_DOT_SIZE,
               background: "oklch(var(--game-goal))",
               opacity: type === "player-on-goal" ? 0.6 : 1,
             }}
@@ -79,8 +80,8 @@ function GameCell({ type }: { type: ReturnType<typeof getCellType> }) {
           <div
             className="rounded-full"
             style={{
-              width: CELL_SIZE * 0.6,
-              height: CELL_SIZE * 0.6,
+              width: PLAYER_SIZE,
+              height: PLAYER_SIZE,
               background: "oklch(var(--game-player))",
               boxShadow: "0 0 10px oklch(var(--game-player) / 0.6)",
             }}
@@ -91,8 +92,8 @@ function GameCell({ type }: { type: ReturnType<typeof getCellType> }) {
         <div
           className="rounded-full z-10 absolute"
           style={{
-            width: CELL_SIZE * 0.6,
-            height: CELL_SIZE * 0.6,
+            width: PLAYER_SIZE,
+            height: PLAYER_SIZE,
             background: "oklch(var(--game-player))",
             boxShadow: "0 0 10px oklch(var(--game-player) / 0.6)",
           }}
@@ -101,7 +102,7 @@ function GameCell({ type }: { type: ReturnType<typeof getCellType> }) {
       {type === "box" && (
         <div
           className="flex items-center justify-center w-full h-full"
-          style={{ fontSize: CELL_SIZE * 0.45 }}
+          style={{ fontSize: BOX_FONT_SIZE }}
           aria-hidden="true"
         >
           📦
@@ -110,7 +111,7 @@ function GameCell({ type }: { type: ReturnType<typeof getCellType> }) {
       {type === "box-on-goal" && (
         <div
           className="flex items-center justify-center w-full h-full"
-          style={{ fontSize: CELL_SIZE * 0.45 }}
+          style={{ fontSize: BOX_FONT_SIZE }}
           aria-hidden="true"
         >
           ✅
@@ -118,7 +119,7 @@ function GameCell({ type }: { type: ReturnType<typeof getCellType> }) {
       )}
     </div>
   );
-}
+});
 
 function WinOverlay({
   moves,
@@ -182,6 +183,7 @@ export default function App() {
       return actor.getState();
     },
     enabled: !!actor && !actorFetching,
+    staleTime: 1000,
   });
 
   const moveMutation = useMutation({
@@ -257,6 +259,32 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [handleMove]);
 
+  // O(1) lookup sets — only recomputed when level/state data changes
+  const wallSet = useMemo(
+    () =>
+      new Set(level?.walls.map((w) => `${Number(w.x)},${Number(w.y)}`) ?? []),
+    [level?.walls],
+  );
+
+  const goalSet = useMemo(
+    () =>
+      new Set(
+        level?.goalPositions.map((g) => `${Number(g.x)},${Number(g.y)}`) ?? [],
+      ),
+    [level?.goalPositions],
+  );
+
+  const boxSet = useMemo(
+    () =>
+      new Set(
+        state?.boxPositions.map((b) => `${Number(b.x)},${Number(b.y)}`) ?? [],
+      ),
+    [state?.boxPositions],
+  );
+
+  const playerX = state ? Number(state.playerPos.x) : -1;
+  const playerY = state ? Number(state.playerPos.y) : -1;
+
   const isLoading = actorFetching || levelLoading || stateLoading;
   const gridWidth = level ? Number(level.width) : 0;
   const gridHeight = level ? Number(level.height) : 0;
@@ -265,6 +293,37 @@ export default function App() {
   const moveStr = moveCount.toString().padStart(4, "0");
 
   const boardPx = gridWidth * CELL_SIZE;
+
+  // Memoize cell elements — only rebuild when game state actually changes
+  const gridCells = useMemo<React.ReactElement[]>(() => {
+    if (!level || !state) return [];
+    const cells: React.ReactElement[] = [];
+    for (let rowY = 0; rowY < gridHeight; rowY++) {
+      for (let colX = 0; colX < gridWidth; colX++) {
+        const cellType = getCellType(
+          colX,
+          rowY,
+          wallSet,
+          goalSet,
+          boxSet,
+          playerX,
+          playerY,
+        );
+        cells.push(<GameCell key={`cell-r${rowY}-c${colX}`} type={cellType} />);
+      }
+    }
+    return cells;
+  }, [
+    level,
+    state,
+    gridWidth,
+    gridHeight,
+    wallSet,
+    goalSet,
+    boxSet,
+    playerX,
+    playerY,
+  ]);
 
   return (
     <div
@@ -348,21 +407,7 @@ export default function App() {
               }}
               aria-label="Sokoban puzzle board"
             >
-              {(() => {
-                const cells: React.ReactElement[] = [];
-                for (let rowY = 0; rowY < gridHeight; rowY++) {
-                  for (let colX = 0; colX < gridWidth; colX++) {
-                    const cellType = getCellType(colX, rowY, level, state);
-                    cells.push(
-                      <GameCell
-                        key={`cell-r${rowY}-c${colX}`}
-                        type={cellType}
-                      />,
-                    );
-                  }
-                }
-                return cells;
-              })()}
+              {gridCells}
             </div>
           )}
 
